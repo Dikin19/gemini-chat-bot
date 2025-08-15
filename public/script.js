@@ -28,27 +28,29 @@ form.addEventListener('submit', async function (e) {
     }
 
     const data = await response.json();
-    const aiReply = data && typeof data.result === 'string' ? data.result : null;
+    console.log("Raw data:", data);
 
-    // Format bot response for better readability and security
+    // Karena data.result adalah string JSON, parse lagi
+    const parsedResult = JSON.parse(data.result);
+    console.log("Parsed result:", parsedResult);
+
+    // Ambil teks
+    const aiReply = parsedResult?.candidates?.[0]?.content?.parts?.[0]?.text || null;
+
     if (aiReply) {
-      // To safely render newlines without being vulnerable to XSS,
-      // we avoid innerHTML. We clear the placeholder and append text nodes
-      // and <br> elements manually.
-      thinkingMsg.textContent = '';
-      aiReply.split('\n').forEach((line, index, array) => {
-        thinkingMsg.appendChild(document.createTextNode(line));
-        if (index < array.length - 1) {
-          thinkingMsg.appendChild(document.createElement('br'));
-        }
-      });
-    } else {
-      thinkingMsg.textContent = 'Sorry, no response received.';
+  // Ubah **...** jadi <b>...</b>
+  const formatted = aiReply.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>');
+
+  // Hapus placeholder dan tampilkan hasil dengan <br> untuk newline
+  thinkingMsg.innerHTML = formatted.replace(/\n/g, '<br>');
+} else {
+  thinkingMsg.textContent = 'Sorry, no response received.';
+}
+
+    } catch (err) {
+      console.error('Fetch Error:', err);
+      thinkingMsg.textContent = 'Failed to get response from server.';
     }
-  } catch (err) {
-    console.error('Fetch Error:', err);
-    thinkingMsg.textContent = 'Failed to get response from server.';
-  }
 
   chatBox.scrollTop = chatBox.scrollHeight;
 });
